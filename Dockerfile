@@ -1,3 +1,7 @@
+# 推荐使用 build.sh 构建: 它会读取 config.yaml 的 chip 自动注入对应系列的 BASE_IMAGE
+#   bash build.sh
+# 下面默认值仅为兜底(直接 docker build 不传 build-arg 时生效), 对应 910 系列。
+# 310 系列请用 build.sh, 或手动 --build-arg BASE_IMAGE=<310p 镜像>。
 ARG BASE_IMAGE=swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:9.0.0-910b-ubuntu22.04-py3.11-devel
 FROM ${BASE_IMAGE}
 

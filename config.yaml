@@ -108,42 +108,59 @@ det:
 
 # ======================== 文字识别 ========================
 rec:
-  # 固定输入形状 (C, H, W)，静态模型会自动检测
-  rec_image_shape: [3, 48, 320]
+  # 识别模型的固定输入尺寸 (C, H, W)，即去掉 batch 维后的 NCHW。
+  #
+  # 重要：该值必须与模型转换时的 --input_shape 保持一致。
+  # 当前 rec.om 由 convert_encrypt_models.py 用 "x:1,3,48,960" 转换而来，
+  # 因此宽度 W = 960（不是 320）。
+  #
+  # 静态模型说明：TextRecognizer 初始化时会自动从 OM 模型描述里读回真实
+  # 输入尺寸，若与此处不一致会自动覆盖本字段和 max_text_width（并打印一条
+  # debug 日志）。所以即使这里写错，运行时也会以模型为准、不会报错；
+  # 但为避免误导，请保持与转换脚本一致。
+  rec_image_shape: [3, 48, 960]
 
-  # 最大宽度，超出的图片会被压缩，不足的会填充
-  max_text_width: 320
+  # 文字行的最大宽度（像素），应与 rec_image_shape 的 W 一致。
+  # 预处理时，宽度超过该值的文字行会被缩放到该值，不足的会填充到该值。
+  # 静态模型下会被 TextRecognizer 自动覆盖为模型的真实宽度。
+  max_text_width: 960
 
-  # 最小宽度（像素），保证有足够的 CTC 时间步
+  # 文字行的最小宽度（像素）。缩放后宽度若小于该值，会被放大到该值，
+  # 以保证有足够的 CTC 时间步供解码。
   min_text_width: 96
 
   # 缩放策略: "fixed_height_pad" | "fixed_size_stretch" | "fixed_height_stretch"
-  #   fixed_height_pad     - 固定高度，填充到目标宽度（保持宽高比）
-  #   fixed_size_stretch   - 拉伸到 rec_image_shape（速度最快）
-  #   fixed_height_stretch - 固定高度，拉伸宽度到目标值（可能变形）
+  #   fixed_height_pad     - 固定高度，保持宽高比；超宽压缩、不足填充（默认，精度最高）
+  #   fixed_size_stretch   - 直接拉伸到 rec_image_shape 完整尺寸（速度最快，可能变形）
+  #   fixed_height_stretch - 固定高度，宽度拉伸到目标值（可能变形）
   resize_mode: "fixed_height_pad"
 
-  # 填充对齐方式: "left" | "center" | "right"
-  #   left   - 文字靠左，右边填充（PP-OCR 训练约定）
+  # 填充对齐方式（仅 fixed_height_pad 且需要填充时生效）: "left" | "center" | "right"
+  #   left   - 文字靠左，右边填充（PP-OCR 训练约定，已验证正确）
   #   center - 文字居中，两边填充
   #   right  - 文字靠右，左边填充
   pad_align: "left"
 
   # 归一化方式: "imagenet" | "ppocr" | "none" | "custom"
+  #   imagenet - mean=[0.485,0.456,0.406], std=[0.229,0.224,0.225], scale=1/255
+  #   ppocr    - mean=[0.5,0.5,0.5],      std=[0.5,0.5,0.5],      scale=1/255
+  #   none     - 仅除以 255
+  #   custom   - 使用下面的 mean/std/scale 字段
   normalize_mode: "ppocr"
 
-  # 自定义归一化参数
+  # 自定义归一化参数（仅 normalize_mode == "custom" 时生效）
   mean: [0.5, 0.5, 0.5]
   std: [0.5, 0.5, 0.5]
   scale: 0.00392156862745098  # 1/255
 
-  # CTC 空白索引。0 = 第一个类别（PP-OCR 约定），-1 = 最后一个类别
+  # CTC 空白索引。0 = 第一个类别（PP-OCR 约定，字典第 0 行为空白），-1 = 最后一个类别
   blank_index: 0
 
-  # 识别批处理大小，动态形状模型始终逐个推理
+  # 识别批处理大小。动态形状模型始终逐个推理；静态模型才会按此值批处理
   batch_size: 8
 
-  # 置信度低时是否尝试 180 度翻转校正（会运行两次推理）
+  # 识别置信度较低时，是否把文字行旋转 180 度再推理一次，取置信度更高的结果
+  # （会多跑一次推理，速度减半）
   use_direction_ensemble: false
   direction_ensemble_thresh: 0.6
 

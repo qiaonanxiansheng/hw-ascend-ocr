@@ -79,13 +79,19 @@ class OCRResult:
 
 def _sort_results(results: List[OCRResult]) -> None:
     """按阅读顺序排序：先按 y（行），同行按 x（列）。原地排序。"""
-    # 预计算排序 key，避免每次比较都 reshape
+    if not results:
+        return
+    boxes = [r.box.reshape(-1, 2) for r in results]
+    # 用全局中位行高作为统一的「行」分组粒度。
+    # 之前用每个框自身高度做除数，框高差异大时会把靠下的行错误排到上面。
+    heights = [max(float(b[:, 1].max() - b[:, 1].min()), 1.0) for b in boxes]
+    median_h = float(np.median(heights)) if heights else 1.0
     keys = []
-    for i, r in enumerate(results):
-        pts = r.box.reshape(-1, 2)
-        y, x = pts[0][1], pts[0][0]
-        h = pts[3][1] - pts[0][1]
-        keys.append((y // max(h, 1), x, i))  # i 作为 tiebreaker，避免比较 OCRResult
+    for i, b in enumerate(boxes):
+        cy = float(b[:, 1].mean())  # 框中心 y
+        cx = float(b[:, 0].mean())  # 框中心 x
+        row = round(cy / max(median_h * 0.5, 1.0))
+        keys.append((row, cx, i))  # i 作为 tiebreaker，避免比较 OCRResult
     keys.sort()
     results[:] = [results[k[2]] for k in keys]
 
@@ -313,10 +319,11 @@ class AscendOCR:
         rec_results = self.recognizer.recognize_batch(images)
         t_rec = time.perf_counter() - t0
 
-        # 4. 组装结果并排序
+        # 4. 组装结果并排序（过滤识别为空的噪点框）
         results = [
             OCRResult(box=box, text=text, score=score)
             for box, (text, score) in zip(boxes, rec_results)
+            if text
         ]
         _sort_results(results)
 

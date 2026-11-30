@@ -64,7 +64,7 @@ det:
   thresh: 0.35
 
   # 候选框内最小平均概率，低于此值的框会被过滤
-  box_thresh: 0.25
+  box_thresh: 0.3
 
   # 多边形扩展比例。1.0 = 不扩展，1.5~2.0 = 标准 DB unclip
   unclip_ratio: 1.75
@@ -111,19 +111,19 @@ rec:
   # 识别模型的固定输入尺寸 (C, H, W)，即去掉 batch 维后的 NCHW。
   #
   # 重要：该值必须与模型转换时的 --input_shape 保持一致。
-  # 当前 rec.om 由 convert_encrypt_models.py 用 "x:1,3,48,960" 转换而来，
-  # 因此宽度 W = 960（不是 320）。
+  # 当前 rec.om 由 convert_encrypt_models.py 用 "x:1,3,48,480" 转换而来，
+  # 即识别宽度 480（约支持 37 个字符）。
   #
   # 静态模型说明：TextRecognizer 初始化时会自动从 OM 模型描述里读回真实
   # 输入尺寸，若与此处不一致会自动覆盖本字段和 max_text_width（并打印一条
   # debug 日志）。所以即使这里写错，运行时也会以模型为准、不会报错；
   # 但为避免误导，请保持与转换脚本一致。
-  rec_image_shape: [3, 48, 960]
+  rec_image_shape: [3, 48, 480]
 
   # 文字行的最大宽度（像素），应与 rec_image_shape 的 W 一致。
   # 预处理时，宽度超过该值的文字行会被缩放到该值，不足的会填充到该值。
   # 静态模型下会被 TextRecognizer 自动覆盖为模型的真实宽度。
-  max_text_width: 960
+  max_text_width: 480
 
   # 文字行的最小宽度（像素）。缩放后宽度若小于该值，会被放大到该值，
   # 以保证有足够的 CTC 时间步供解码。

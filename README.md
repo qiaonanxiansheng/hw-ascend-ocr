@@ -538,7 +538,7 @@ docker run -d --restart unless-stopped \
     -e CONVERT_MODELS=auto \
     -e LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common \
     --shm-size=8g \
-    ascend-ocr:310p
+    ascend-ocr:910B4-1
 ```
 
 > 挂载全部 NPU 时，实际使用哪一块由 `config.yaml` 的 `device_id` 决定（容器内编号从 0 开始）。
@@ -674,7 +674,7 @@ paddlex --paddle2onnx \
 atc --model=./v6_small_rec.onnx \
     --framework=5 \
     --output=rec \
-    --input_shape="x:1,3,48,960" \
+    --input_shape="x:1,3,48,480" \
     --soc_version=Ascend310 \
     --precision_mode=allow_fp32_to_fp16
 ```
@@ -776,7 +776,7 @@ python convert_encrypt_models.py 310P
 |-----------|------|-------------|--------------|
 | `rotate.onnx` | `rotate.om` | `images:1,3,512,512` | - |
 | `v6_small_det.onnx` | `det.om` | `x:1,3,960,672` | - |
-| `v6_small_rec.onnx` | `rec.om` | `x:1,3,48,960` | - |
+| `v6_small_rec.onnx` | `rec.om` | `x:1,3,48,480` | - |
 | `PP-DocLayoutV3.onnx` | `PP-DocLayoutV3.om` | `im_shape:1,2;image:1,3,800,800;scale_factor:1,2` | `ND` |
 | `table.onnx` | `table.om` | `images:1,3,640,640` | `NCHW` |
 

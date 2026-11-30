@@ -32,8 +32,8 @@ MODELS = [
     ("rotate.onnx", "rotate", "images:1,3,512,512", None),
     # 2. 文字检测模型
     ("v6_small_det.onnx", "det", "x:1,3,960,672", None),
-    # 3. 文字识别模型
-    ("v6_small_rec.onnx", "rec", "x:1,3,48,960", None),
+    # 3. 文字识别模型（宽度 480，约支持 37 字符）
+    ("v6_small_rec.onnx", "rec", "x:1,3,48,480", None),
     # 4. 版面分析模型
     ("PP-DocLayoutV3.onnx", "PP-DocLayoutV3",
      "im_shape:1,2;image:1,3,800,800;scale_factor:1,2", "ND"),

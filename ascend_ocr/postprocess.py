@@ -68,8 +68,10 @@ def _box_score_fast(bitmap: np.ndarray, box: np.ndarray) -> float:
     shifted_box[:, :, 1] -= int(ymin)
     cv2.fillPoly(mask, [shifted_box], 1)
     roi = bitmap[int(ymin):int(ymax) + 1, int(xmin):int(xmax) + 1]
-    # mask 本身是 uint8(0/1)，numpy 可直接作为布尔索引，无需 .astype(bool)
-    return float(roi[mask].mean())
+    # mask 是 uint8(0/1)，必须转成 bool 才能当布尔掩码索引。
+    # 直接 roi[mask] 会被 numpy 当作整数索引(取 roi 的第 0/1 行)，
+    # 导致框内分数计算错误，进而把真文字框误过滤(漏行)。
+    return float(roi[mask.astype(bool)].mean())
 
 
 def _nms(boxes: List[np.ndarray], threshold: float) -> List[np.ndarray]:

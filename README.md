@@ -15,7 +15,7 @@ device_id: 0
 
 `chip` 同时决定：模型目录 `models/{chip}/`、基础镜像系列、镜像 tag、模型转换的 soc_version。
 
-如果没有 OM 模型，把 ONNX 源文件放到 `models/onnx/`，容器启动时自动转换。
+模型无需手动准备：仓库已自带全部 ONNX 源模型（`models/onnx/`），容器首次启动时自动按 `chip` 转成 OM 并存入 `models/{chip}/`，之后启动直接复用。
 
 ### 2. 构建镜像
 

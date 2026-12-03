@@ -29,11 +29,24 @@ Example
 from .ocr import AscendOCR, OCRResult
 from .angle_classifier import AngleClassifier
 from .layout_analyzer import LayoutAnalyzer, LayoutRegion
+from .print_or_hand_classifier import PrintOrHandClassifier
+from .scene_detector import SceneDetector, ScDetection
+from .seal_recognizer import SealRecognizer, SealResult
 from .table_recognizer import TableRecognizer, TableStructure, TableCell
 from .text_detector import TextDetector
 from .text_recognizer import TextRecognizer
 from .model import AscendModel
-from .config import OCRConfig, DetConfig, RecConfig, RotateConfig, TableConfig, load_config
+from .config import (
+    OCRConfig,
+    DetConfig,
+    RecConfig,
+    RotateConfig,
+    TableConfig,
+    PrintOrHandConfig,
+    ScConfig,
+    SealConfig,
+    load_config,
+)
 
 __version__ = "3.0.0"
 __all__ = [
@@ -42,6 +55,11 @@ __all__ = [
     "AngleClassifier",
     "LayoutAnalyzer",
     "LayoutRegion",
+    "PrintOrHandClassifier",
+    "SceneDetector",
+    "ScDetection",
+    "SealRecognizer",
+    "SealResult",
     "TableRecognizer",
     "TableStructure",
     "TableCell",
@@ -53,5 +71,8 @@ __all__ = [
     "RecConfig",
     "RotateConfig",
     "TableConfig",
+    "PrintOrHandConfig",
+    "ScConfig",
+    "SealConfig",
     "load_config",
 ]

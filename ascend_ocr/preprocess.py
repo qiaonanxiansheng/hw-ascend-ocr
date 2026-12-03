@@ -114,6 +114,10 @@ def preprocess_for_classification(img: np.ndarray, cfg: RotateConfig) -> np.ndar
     """
     Preprocess an image for the large-angle classifier.
 
+    预处理与 ultralytics classify_transforms 对齐（rotate 模型为 YOLO cls）：
+    短边等比 resize -> 中心裁剪 -> BGR -> RGB、/255。ultralytics 的
+    DEFAULT_MEAN/DEFAULT_STD 为 (0,0,0)/(1,1,1)，不做 mean/std 归一化。
+
     Args:
         img: BGR image.
         cfg: Classification configuration.
@@ -122,10 +126,22 @@ def preprocess_for_classification(img: np.ndarray, cfg: RotateConfig) -> np.ndar
         Float32 tensor shape (1, 3, H, W).
     """
     _, target_h, target_w = cfg.rotate_image_shape
-    resized = cv2.resize(img, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
-    scale, mean, std = _get_norm_params(cfg)
-    tensor = normalize_image(resized, scale=scale, mean=mean, std=std)
-    return np.expand_dims(tensor, axis=0)
+    h, w = img.shape[:2]
+
+    # 短边等比缩放到目标尺寸（torchvision 用 int() 截断），再中心裁剪
+    scale = min(target_h / h, target_w / w)
+    new_w = max(int(w * scale), target_w)
+    new_h = max(int(h * scale), target_h)
+    # 缩小时用 INTER_AREA（抗锯齿，等价 PIL 的 antialiased bilinear）
+    interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_LINEAR
+    resized = cv2.resize(img, (new_w, new_h), interpolation=interp)
+
+    x0 = (new_w - target_w) // 2
+    y0 = (new_h - target_h) // 2
+    cropped = resized[y0:y0 + target_h, x0:x0 + target_w]
+
+    rgb = cropped[..., ::-1].astype(np.float32) / 255.0
+    return np.ascontiguousarray(np.transpose(rgb, (2, 0, 1))[np.newaxis, ...])
 
 
 def preprocess_for_recognition(

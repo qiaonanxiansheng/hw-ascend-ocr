@@ -19,6 +19,9 @@ from .config import OCRConfig
 from .exceptions import AscendOCRError
 from .image_utils import draw_boxes, load_image
 from .layout_analyzer import LayoutAnalyzer, LayoutRegion
+from .print_or_hand_classifier import PrintOrHandClassifier
+from .scene_detector import SceneDetector
+from .seal_recognizer import SealRecognizer, SealResult
 from .table_recognizer import (
     TableRecognizer,
     TableStructure,
@@ -202,6 +205,9 @@ class AscendOCR:
         self._classifier: Optional[AngleClassifier] = None
         self._layout_analyzer: Optional[LayoutAnalyzer] = None
         self._table_recognizer: Optional[TableRecognizer] = None
+        self._print_or_hand_classifier: Optional[PrintOrHandClassifier] = None
+        self._scene_detector: Optional[SceneDetector] = None
+        self._seal_recognizer: Optional[SealRecognizer] = None
 
     def _validate_config(self) -> None:
         if self.config.det_model is None:
@@ -268,6 +274,43 @@ class AscendOCR:
                 decrypt_callback=self.config.decrypt_callback,
             )
         return self._table_recognizer
+
+    @property
+    def print_or_hand_classifier(self) -> Optional[PrintOrHandClassifier]:
+        if self._print_or_hand_classifier is None and self.config.print_or_hand_model:
+            self._print_or_hand_classifier = PrintOrHandClassifier(
+                self.config.print_or_hand_model,
+                cfg=self.config.print_or_hand,
+                device_id=self.config.device_id,
+                decrypt_callback=self.config.decrypt_callback,
+            )
+        return self._print_or_hand_classifier
+
+    @property
+    def scene_detector(self) -> Optional[SceneDetector]:
+        if self._scene_detector is None and self.config.sc_model:
+            self._scene_detector = SceneDetector(
+                self.config.sc_model,
+                cfg=self.config.sc,
+                device_id=self.config.device_id,
+                decrypt_callback=self.config.decrypt_callback,
+            )
+        return self._scene_detector
+
+    @property
+    def seal_recognizer(self) -> Optional[SealRecognizer]:
+        if (self._seal_recognizer is None
+                and self.config.seal_det_model
+                and self.config.sc_model):
+            self._seal_recognizer = SealRecognizer(
+                scene_detector=self.scene_detector,
+                text_recognizer=self.recognizer,
+                seal_det_model_path=self.config.seal_det_model,
+                cfg=self.config.seal,
+                device_id=self.config.device_id,
+                decrypt_callback=self.config.decrypt_callback,
+            )
+        return self._seal_recognizer
 
     # ------------------------------------------------------------------
     # 核心 OCR 管线（不含角度分类，零额外开销）
@@ -422,6 +465,31 @@ class AscendOCR:
         """Convenience method returning only the recognized text strings."""
         results, _angle = self.ocr(image, use_rotate=use_rotate)
         return [r.text for r in results]
+
+    # ------------------------------------------------------------------
+    # 印章识别（sc 定位 + seal_det 弯曲文字检测 + rec 识别）
+    # ------------------------------------------------------------------
+
+    def seal_ocr(
+        self,
+        image: Union[str, bytes, np.ndarray],
+    ) -> List[SealResult]:
+        """
+        检测图中所有印章并识别印章上的文字。
+
+        Args:
+            image: Local path, HTTP(S) URL, raw bytes, or numpy array.
+
+        Returns:
+            SealResult 列表，每项含印章 bbox、sc 置信度和文字段列表。
+        """
+        recognizer = self.seal_recognizer
+        if recognizer is None:
+            raise AscendOCRError(
+                "seal_det_model 或 sc_model 未配置，无法进行印章识别"
+            )
+        img = load_image(image)
+        return recognizer.recognize(img)
 
     # ------------------------------------------------------------------
     # 版面分析 + OCR + 文本聚类
@@ -819,6 +887,15 @@ class AscendOCR:
         if self._table_recognizer is not None:
             self._table_recognizer.release()
             self._table_recognizer = None
+        if self._print_or_hand_classifier is not None:
+            self._print_or_hand_classifier.release()
+            self._print_or_hand_classifier = None
+        if self._scene_detector is not None:
+            self._scene_detector.release()
+            self._scene_detector = None
+        if self._seal_recognizer is not None:
+            self._seal_recognizer.release()
+            self._seal_recognizer = None
 
     def __enter__(self):
         return self

@@ -36,12 +36,12 @@ def test_det_normalize_modes():
         assert tensor.shape == (1, 3, 128, 128)
 
 
-def test_rotate_normalize_modes():
+def test_rotate_preprocess():
     img = np.random.randint(0, 255, (100, 80, 3), dtype=np.uint8)
-    for mode in ("imagenet", "ppocr", "none", "custom"):
-        cfg = RotateConfig(normalize_mode=mode)
-        tensor = preprocess_for_classification(img, cfg)
-        assert tensor.shape == (1, 3, 224, 224)
+    cfg = RotateConfig()
+    tensor = preprocess_for_classification(img, cfg)
+    assert tensor.shape == (1, 3, 224, 224)
+    assert tensor.min() >= 0.0 and tensor.max() <= 1.0
 
 
 def test_rec_preprocess_pad_modes():

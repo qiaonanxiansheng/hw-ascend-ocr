@@ -154,7 +154,7 @@ class RecConfig:
 
 @dataclass
 class RotateConfig:
-    """Large-angle rotation classification configuration."""
+    """Large-angle rotation classification configuration (ultralytics YOLO cls)."""
 
     # Input size expected by the rotation model.
     rotate_image_shape: tuple = (3, 224, 224)
@@ -165,14 +165,6 @@ class RotateConfig:
 
     # Minimum confidence to apply rotation. Below this threshold, skip rotation.
     rotate_min_confidence: float = 0.9
-
-    # Normalization preset. Same values as DetConfig.
-    normalize_mode: str = "ppocr"
-
-    # Custom normalization values (used when normalize_mode == "custom").
-    mean: List[float] = field(default_factory=lambda: [0.5, 0.5, 0.5])
-    std: List[float] = field(default_factory=lambda: [0.5, 0.5, 0.5])
-    scale: float = 1.0 / 127.5
 
 
 @dataclass
@@ -201,6 +193,75 @@ class TableConfig:
 
 
 @dataclass
+class PrintOrHandConfig:
+    """印刷体/手写体分类配置（PaddleClas 2 类模型，0=print、1=hand）。"""
+
+    # 模型输入尺寸 (H, W)，必须与转换时的 --input_shape 一致
+    input_shape: tuple = (80, 160)
+
+    # 类别名，顺序必须与模型输出索引一致。
+    # 模型索引 0=print、1=hand，对外沿用原接口 4 类命名以保持兼容
+    class_names: List[str] = field(default_factory=lambda: [
+        "horizontal-print", "horizontal-hand",
+    ])
+
+    # softmax 温度缩放（与原 x86 服务一致，仅影响置信度数值分布）
+    temperature: float = 0.1
+
+
+@dataclass
+class ScConfig:
+    """场景/证据检出配置（YOLO det，19 类）。"""
+
+    # 模型输入尺寸（由 ONNX 导出时的 imgsz 决定）
+    input_size: int = 640
+
+    # 类别名，顺序必须与模型训练一致
+    class_names: List[str] = field(default_factory=lambda: [
+        "zhang-hong-fang", "zhang-hong-yuan", "touxiang", "zhang-hei-yuan",
+        "tiaoxingma", "ems", "fahui", "erweima", "zhang-hei-ling", "guohui",
+        "zhang-lvshixiehui", "shouyin-hong", "logo-shunfeng", "zhang-hei-fang",
+        "xiaochengxuma", "logo-zhongtong", "logo-shouju", "shouyin-hei",
+        "riqi-hong",
+    ])
+
+    # 置信度阈值，低于此值的检测框被过滤（原 x86 服务为 650/1000）
+    score_threshold: float = 0.65
+
+    # NMS IoU 阈值（ultralytics 默认 0.7，按类别分别 NMS）
+    nms_threshold: float = 0.7
+
+    # 最大检测框数量（原 x86 服务 max_det=999）
+    max_detections: int = 999
+
+
+@dataclass
+class SealConfig:
+    """印章识别配置（sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别）。"""
+
+    # sc 类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
+    seal_class_prefix: str = "zhang-"
+
+    # 裁剪印章框时向外扩边比例（保证印章边缘完整）
+    crop_margin: float = 0.05
+
+    # 印章文字检测（DB）参数，对应 PP-OCRv4_server_seal_det：
+    # DetResizeForTest resize_long=736，ImageNet 归一化；
+    # DBPostProcess thresh=0.2, box_thresh=0.6, unclip_ratio=0.5, box_type=poly
+    det: DetConfig = field(default_factory=lambda: DetConfig(
+        limit_side_len=736,
+        thresh=0.2,
+        box_thresh=0.6,
+        unclip_ratio=0.5,
+        box_type="poly",
+        normalize_mode="custom",
+        mean=[0.485, 0.456, 0.406],
+        std=[0.229, 0.224, 0.225],
+        scale=1.0 / 255.0,
+    ))
+
+
+@dataclass
 class OCRConfig:
     """Top-level OCR engine configuration."""
 
@@ -210,6 +271,9 @@ class OCRConfig:
     rotate_model: Optional[str] = None
     layout_model: Optional[str] = None
     table_model: Optional[str] = None
+    print_or_hand_model: Optional[str] = None
+    sc_model: Optional[str] = None
+    seal_det_model: Optional[str] = None
 
     # Character dictionary path for recognition.
     rec_char_dict: Optional[str] = None
@@ -226,6 +290,9 @@ class OCRConfig:
     rec: RecConfig = field(default_factory=RecConfig)
     rotate: RotateConfig = field(default_factory=RotateConfig)
     table: TableConfig = field(default_factory=TableConfig)
+    print_or_hand: PrintOrHandConfig = field(default_factory=PrintOrHandConfig)
+    sc: ScConfig = field(default_factory=ScConfig)
+    seal: SealConfig = field(default_factory=SealConfig)
 
     # Whether to run large-angle classification (0/90/180/270) and auto-rotate.
     # Can be overridden per-call via the use_rotate parameter.
@@ -268,6 +335,9 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
     rec = RecConfig()
     rotate = RotateConfig()
     table = TableConfig()
+    print_or_hand = PrintOrHandConfig()
+    sc = ScConfig()
+    seal = SealConfig()
 
     if "det" in data and data["det"]:
         _apply_dict(det, data["det"])
@@ -277,9 +347,20 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
         _apply_dict(rotate, data["rotate"])
     if "table" in data and data["table"]:
         _apply_dict(table, data["table"])
+    if "print_or_hand" in data and data["print_or_hand"]:
+        _apply_dict(print_or_hand, data["print_or_hand"])
+    if "sc" in data and data["sc"]:
+        _apply_dict(sc, data["sc"])
+    if "seal" in data and data["seal"]:
+        seal_data = dict(data["seal"])
+        seal_det_data = seal_data.pop("det", None)
+        _apply_dict(seal, seal_data)
+        if seal_det_data:
+            _apply_dict(seal.det, seal_det_data)
 
     # Build top-level config
-    cfg = OCRConfig(det=det, rec=rec, rotate=rotate, table=table)
+    cfg = OCRConfig(det=det, rec=rec, rotate=rotate, table=table,
+                    print_or_hand=print_or_hand, sc=sc, seal=seal)
 
     # Handle chip-based model paths
     chip = data.get("chip")
@@ -288,6 +369,9 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
     rotate_model = data.get("rotate_model")
     layout_model = data.get("layout_model")
     table_model = data.get("table_model")
+    print_or_hand_model = data.get("print_or_hand_model")
+    sc_model = data.get("sc_model")
+    seal_det_model = data.get("seal_det_model")
 
     if chip:
         chip_dir = os.path.join(models_root, chip)
@@ -301,6 +385,12 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
             layout_model = os.path.join(chip_dir, "PP-DocLayoutV3.om")
         if not table_model:
             table_model = os.path.join(chip_dir, "table.om")
+        if not print_or_hand_model:
+            print_or_hand_model = os.path.join(chip_dir, "print_or_hand.om")
+        if not sc_model:
+            sc_model = os.path.join(chip_dir, "sc.om")
+        if not seal_det_model:
+            seal_det_model = os.path.join(chip_dir, "seal_det.om")
 
     # Apply top-level fields
     if det_model:
@@ -313,6 +403,12 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
         cfg.layout_model = layout_model
     if table_model:
         cfg.table_model = table_model
+    if print_or_hand_model:
+        cfg.print_or_hand_model = print_or_hand_model
+    if sc_model:
+        cfg.sc_model = sc_model
+    if seal_det_model:
+        cfg.seal_det_model = seal_det_model
     if "rec_char_dict" in data and data["rec_char_dict"]:
         cfg.rec_char_dict = data["rec_char_dict"]
     elif cfg.rec_char_dict is None:

@@ -6,11 +6,14 @@
 # 目录结构: models/{芯片型号}/{det,rec,rotate}.om
 chip: "910B4-1"
 
-# 模型路径自动根据 chip 拼接: models/{chip}/{det,rec,rotate,layout}.om
+# 模型路径自动根据 chip 拼接: models/{chip}/{det,rec,rotate,layout,table,print_or_hand,sc}.om
 # 如需覆盖特定模型，取消注释并修改:
 # det_model: "models/310/det.om"
 # rec_model: "models/310/rec.om"
 # rotate_model: "models/310/rotate.om"
+# print_or_hand_model: "models/310/print_or_hand.om"  # 印刷/手写分类(PaddleClas, 2类)
+# sc_model: "models/310/sc.om"                        # 场景/证据检出(YOLO det)
+# seal_det_model: "models/310/seal_det.om"            # 印章弯曲文字检测(PP-OCRv4_server_seal_det, DB)
 
 # 识别字典路径（留空则使用内置默认字典）
 rec_char_dict: ""
@@ -175,10 +178,67 @@ rotate:
   # 最小置信度：分类置信度低于此值时不旋转，按 0 度处理
   rotate_min_confidence: 0.9
 
-  # 归一化方式: "imagenet" | "ppocr" | "none" | "custom"
-  normalize_mode: "ppocr"
+  # 注：rotate 模型为 ultralytics YOLO cls 导出，预处理固定为
+  # 短边等比 resize + 中心裁剪 + /255，无 mean/std 归一化（与 ultralytics 对齐）
 
-  # 自定义归一化参数
-  mean: [0.5, 0.5, 0.5]
-  std: [0.5, 0.5, 0.5]
-  scale: 0.00392156862745098  # 1/255
+# ======================== 印刷/手写分类（/yuntu/tools/cls/print_or_hand） ======
+print_or_hand:
+  # 模型输入尺寸 (高, 宽)，必须与转换时的 --input_shape 一致
+  input_shape: [80, 160]
+  # 类别名，顺序必须与模型输出索引一致（索引 0=print、1=hand），
+  # 对外沿用原接口 4 类命名以保持兼容
+  class_names: ["horizontal-print", "horizontal-hand"]
+  # softmax 温度缩放（与原 x86 服务一致，仅影响置信度数值分布）
+  temperature: 0.1
+
+# ======================== 场景/证据检出（/ocr/sc） ========================
+sc:
+  # 模型输入尺寸，必须与转换时的 --input_shape 一致
+  input_size: 640
+  # 类别名，顺序必须与模型训练一致
+  class_names:
+    - zhang-hong-fang
+    - zhang-hong-yuan
+    - touxiang
+    - zhang-hei-yuan
+    - tiaoxingma
+    - ems
+    - fahui
+    - erweima
+    - zhang-hei-ling
+    - guohui
+    - zhang-lvshixiehui
+    - shouyin-hong
+    - logo-shunfeng
+    - zhang-hei-fang
+    - xiaochengxuma
+    - logo-zhongtong
+    - logo-shouju
+    - shouyin-hei
+    - riqi-hong
+  # 置信度阈值（对应原 x86 服务 target_detection_threshold=650）
+  score_threshold: 0.65
+  # NMS IoU 阈值（ultralytics 默认 0.7，按类别分别 NMS）
+  nms_threshold: 0.7
+  # 最大检测框数量（对应原 x86 服务 max_det=999）
+  max_detections: 999
+
+# ======================== 印章识别（/ocr/seal） ========================
+seal:
+  # sc 类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
+  seal_class_prefix: "zhang-"
+  # 裁剪印章框时向外扩边比例（保证印章边缘完整）
+  crop_margin: 0.05
+  # 印章文字检测（DB）参数，对应 PP-OCRv4_server_seal_det：
+  # DetResizeForTest resize_long=736，ImageNet 归一化；
+  # DBPostProcess thresh=0.2, box_thresh=0.6, unclip_ratio=0.5, box_type=poly
+  det:
+    limit_side_len: 736
+    thresh: 0.2
+    box_thresh: 0.6
+    unclip_ratio: 0.5
+    box_type: "poly"
+    normalize_mode: "custom"
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+    scale: 0.00392156862745098  # 1/255

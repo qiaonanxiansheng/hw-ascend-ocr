@@ -2,7 +2,7 @@
 
 - POST /api/print-or-hand  判断文本框是手写体还是印刷体
 - POST /api/rotate         大角度方向分类（0/90/180/270）
-- POST /api/sc             场景/证据检出
+- POST /api/detect         目标检测
 - POST /api/seal           印章识别
 
 返回格式与原 x86 服务保持一致：code 为字符串 "000000"，
@@ -74,23 +74,23 @@ async def cls_rotate(file: UploadFile = File(...)):
     return rotate
 
 
-@router.post("/api/sc")
-async def ocr_sc(
+@router.post("/api/detect")
+async def object_detect(
     fileId: str = Form(...),
     file: UploadFile = File(...),
     returnSealText: bool = Form(False),
     ocrType: str = Form("ziyan"),
     debug: bool = Form(False),
 ):
-    """场景/证据检出。returnSealText/ocrType/debug 仅为兼容原接口签名，暂不生效。"""
+    """目标检测。returnSealText/ocrType/debug 仅为兼容原接口签名，暂不生效。"""
     return_value = {
         "code": "000000",
         "data": {"fileId": fileId, "contents": []},
     }
     try:
-        detector = engine.scene_detector if engine else None
+        detector = engine.object_detector if engine else None
         if detector is None:
-            logger.error("sc 检出模型未配置")
+            logger.error("目标检测模型未配置")
             return return_value
         img = load_image(await file.read())
         for det in detector.detect(img):
@@ -101,13 +101,13 @@ async def ocr_sc(
                 "text": "",
             })
     except Exception:
-        logger.exception("证据检出预测失败")
+        logger.exception("目标检测预测失败")
     return return_value
 
 
 @router.post("/api/seal")
 async def ocr_seal(file: UploadFile = File(...), debug: bool = Form(False)):
-    """印章识别：sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
+    """印章识别：目标检测定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
 
     返回结构与 x86 服务一致：contents[0] 为印章列表，每项含
     className=seal、probability、boundingBox 和 text 列表。
@@ -121,7 +121,7 @@ async def ocr_seal(file: UploadFile = File(...), debug: bool = Form(False)):
     try:
         recognizer = engine.seal_recognizer if engine else None
         if recognizer is None:
-            logger.error("印章识别模型未配置（需要 seal_det_model 和 sc_model）")
+            logger.error("印章识别模型未配置（需要 seal_det_model 和 object_det_model）")
             return return_value
         img = load_image(await file.read())
         seals = []

@@ -210,8 +210,8 @@ class PrintOrHandConfig:
 
 
 @dataclass
-class ScConfig:
-    """场景/证据检出配置（YOLO det，19 类）。"""
+class ObjectDetConfig:
+    """目标检测配置（YOLO det，19 类）。"""
 
     # 模型输入尺寸（由 ONNX 导出时的 imgsz 决定）
     input_size: int = 640
@@ -237,9 +237,9 @@ class ScConfig:
 
 @dataclass
 class SealConfig:
-    """印章识别配置（sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别）。"""
+    """印章识别配置（目标检测定位印章 -> seal_det 检测弯曲文字 -> rec 识别）。"""
 
-    # sc 类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
+    # 目标检测类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
     seal_class_prefix: str = "zhang-"
 
     # 裁剪印章框时向外扩边比例（保证印章边缘完整）
@@ -272,7 +272,7 @@ class OCRConfig:
     layout_model: Optional[str] = None
     table_model: Optional[str] = None
     print_or_hand_model: Optional[str] = None
-    sc_model: Optional[str] = None
+    object_det_model: Optional[str] = None
     seal_det_model: Optional[str] = None
 
     # Character dictionary path for recognition.
@@ -291,7 +291,7 @@ class OCRConfig:
     rotate: RotateConfig = field(default_factory=RotateConfig)
     table: TableConfig = field(default_factory=TableConfig)
     print_or_hand: PrintOrHandConfig = field(default_factory=PrintOrHandConfig)
-    sc: ScConfig = field(default_factory=ScConfig)
+    object_det: ObjectDetConfig = field(default_factory=ObjectDetConfig)
     seal: SealConfig = field(default_factory=SealConfig)
 
     # Whether to run large-angle classification (0/90/180/270) and auto-rotate.
@@ -336,7 +336,7 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
     rotate = RotateConfig()
     table = TableConfig()
     print_or_hand = PrintOrHandConfig()
-    sc = ScConfig()
+    object_det = ObjectDetConfig()
     seal = SealConfig()
 
     if "det" in data and data["det"]:
@@ -349,8 +349,8 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
         _apply_dict(table, data["table"])
     if "print_or_hand" in data and data["print_or_hand"]:
         _apply_dict(print_or_hand, data["print_or_hand"])
-    if "sc" in data and data["sc"]:
-        _apply_dict(sc, data["sc"])
+    if "object_det" in data and data["object_det"]:
+        _apply_dict(object_det, data["object_det"])
     if "seal" in data and data["seal"]:
         seal_data = dict(data["seal"])
         seal_det_data = seal_data.pop("det", None)
@@ -360,7 +360,7 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
 
     # Build top-level config
     cfg = OCRConfig(det=det, rec=rec, rotate=rotate, table=table,
-                    print_or_hand=print_or_hand, sc=sc, seal=seal)
+                    print_or_hand=print_or_hand, object_det=object_det, seal=seal)
 
     # Handle chip-based model paths
     chip = data.get("chip")
@@ -370,7 +370,7 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
     layout_model = data.get("layout_model")
     table_model = data.get("table_model")
     print_or_hand_model = data.get("print_or_hand_model")
-    sc_model = data.get("sc_model")
+    object_det_model = data.get("object_det_model")
     seal_det_model = data.get("seal_det_model")
 
     if chip:
@@ -387,8 +387,8 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
             table_model = os.path.join(chip_dir, "table.om")
         if not print_or_hand_model:
             print_or_hand_model = os.path.join(chip_dir, "print_or_hand.om")
-        if not sc_model:
-            sc_model = os.path.join(chip_dir, "sc.om")
+        if not object_det_model:
+            object_det_model = os.path.join(chip_dir, "object_det.om")
         if not seal_det_model:
             seal_det_model = os.path.join(chip_dir, "seal_det.om")
 
@@ -405,8 +405,8 @@ def load_config(yaml_path: str, models_root: str = "models") -> OCRConfig:
         cfg.table_model = table_model
     if print_or_hand_model:
         cfg.print_or_hand_model = print_or_hand_model
-    if sc_model:
-        cfg.sc_model = sc_model
+    if object_det_model:
+        cfg.object_det_model = object_det_model
     if seal_det_model:
         cfg.seal_det_model = seal_det_model
     if "rec_char_dict" in data and data["rec_char_dict"]:

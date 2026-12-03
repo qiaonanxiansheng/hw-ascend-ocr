@@ -1,7 +1,7 @@
-"""印章识别流水线：sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
+"""印章识别流水线：目标检测定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
 
 对应 x86 服务 /api/seal（paddleocr.SealRecognition）的 Ascend 实现：
-- 印章区域由 sc 模型的 zhang-* 类检出（替代原 PP-DocLayout 版面检测）
+- 印章区域由目标检测模型的 zhang-* 类检测（替代原 PP-DocLayout 版面检测）
 - 印章内弯曲文字由 PP-OCRv4_server_seal_det（DB, poly 框）检测
 - 文字识别复用通用 rec 模型（PP-OCRv6 字典兼容）
 """
@@ -14,7 +14,7 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 
 from .config import SealConfig
-from .scene_detector import SceneDetector
+from .object_detector import ObjectDetector
 from .seal_rectifier import poly_rect_crop
 from .text_detector import TextDetector
 from .text_recognizer import TextRecognizer
@@ -24,10 +24,10 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class SealResult:
-    """单个印章的检出与识别结果。"""
+    """单个印章的检测与识别结果。"""
 
     bbox: Tuple[int, int, int, int]  # (x1, y1, x2, y2) 原图坐标
-    score: float                     # sc 检出置信度
+    score: float                     # 检测置信度
     texts: List[Tuple[str, float]] = field(default_factory=list)  # (文字, 置信度)
 
     def __repr__(self) -> str:
@@ -35,11 +35,11 @@ class SealResult:
 
 
 class SealRecognizer:
-    """印章识别：复用 SceneDetector 与 TextRecognizer，内部持有 seal_det 检测器。"""
+    """印章识别：复用 ObjectDetector 与 TextRecognizer，内部持有 seal_det 检测器。"""
 
     def __init__(
         self,
-        scene_detector: SceneDetector,
+        object_detector: ObjectDetector,
         text_recognizer: TextRecognizer,
         seal_det_model_path: str,
         cfg: Optional[SealConfig] = None,
@@ -47,7 +47,7 @@ class SealRecognizer:
         decrypt_callback: Optional[Callable[[str], bytes]] = None,
     ):
         self.cfg = cfg or SealConfig()
-        self._sc = scene_detector
+        self._detector = object_detector
         self._rec = text_recognizer
         self._det = TextDetector(
             seal_det_model_path,
@@ -64,14 +64,14 @@ class SealRecognizer:
             img: BGR 图像。
 
         Returns:
-            SealResult 列表，按 sc 置信度降序。
+            SealResult 列表，按检测置信度降序。
         """
         t0 = time.perf_counter()
         detections = [
-            d for d in self._sc.detect(img)
+            d for d in self._detector.detect(img)
             if d.class_name.startswith(self.cfg.seal_class_prefix)
         ]
-        logger.info("印章检出: %d 个 (前缀 %s)", len(detections), self.cfg.seal_class_prefix)
+        logger.info("印章检测: %d 个 (前缀 %s)", len(detections), self.cfg.seal_class_prefix)
 
         img_h, img_w = img.shape[:2]
         results = []

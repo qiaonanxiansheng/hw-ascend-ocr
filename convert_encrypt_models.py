@@ -41,8 +41,8 @@ MODELS = [
     ("table.onnx", "table", "images:1,3,640,640", "NCHW"),
     # 6. 印刷体/手写体分类模型（PaddleClas, 2 类, 输入 80x160）
     ("print_or_hand.onnx", "print_or_hand", "x:1,3,80,160", None),
-    # 7. 场景/证据检出模型（YOLO det, 19 类）
-    ("sc.onnx", "sc", "images:1,3,640,640", None),
+    # 7. 目标检测模型（YOLO det, 19 类）
+    ("object_det.onnx", "object_det", "images:1,3,640,640", None),
     # 8. 印章弯曲文字检测模型（PP-OCRv4_server_seal_det, DB, 输入 736x736）
     ("seal_det.onnx", "seal_det", "x:1,3,736,736", None),
 ]

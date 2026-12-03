@@ -6,13 +6,13 @@
 # 目录结构: models/{芯片型号}/{det,rec,rotate}.om
 chip: "910B4-1"
 
-# 模型路径自动根据 chip 拼接: models/{chip}/{det,rec,rotate,layout,table,print_or_hand,sc}.om
+# 模型路径自动根据 chip 拼接: models/{chip}/{det,rec,rotate,layout,table,print_or_hand,object_det,seal_det}.om
 # 如需覆盖特定模型，取消注释并修改:
 # det_model: "models/310/det.om"
 # rec_model: "models/310/rec.om"
 # rotate_model: "models/310/rotate.om"
 # print_or_hand_model: "models/310/print_or_hand.om"  # 印刷/手写分类(PaddleClas, 2类)
-# sc_model: "models/310/sc.om"                        # 场景/证据检出(YOLO det)
+# object_det_model: "models/310/object_det.om"        # 目标检测(YOLO det)
 # seal_det_model: "models/310/seal_det.om"            # 印章弯曲文字检测(PP-OCRv4_server_seal_det, DB)
 
 # 识别字典路径（留空则使用内置默认字典）
@@ -191,8 +191,8 @@ print_or_hand:
   # softmax 温度缩放（与原 x86 服务一致，仅影响置信度数值分布）
   temperature: 0.1
 
-# ======================== 场景/证据检出（/api/sc） ===========================
-sc:
+# ======================== 目标检测（/api/detect） ============================
+object_det:
   # 模型输入尺寸，必须与转换时的 --input_shape 一致
   input_size: 640
   # 类别名，顺序必须与模型训练一致
@@ -225,7 +225,7 @@ sc:
 
 # ======================== 印章识别（/api/seal） ========================
 seal:
-  # sc 类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
+  # 目标检测类别中属于印章的名称前缀（zhang-hong-*/zhang-hei-*）
   seal_class_prefix: "zhang-"
   # 裁剪印章框时向外扩边比例（保证印章边缘完整）
   crop_margin: 0.05

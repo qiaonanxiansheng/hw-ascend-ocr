@@ -67,7 +67,7 @@ docker run -d --restart unless-stopped \
 | `/api/table-ocr` | 表格结构识别（单元格位置、文本、HTML） |
 | `/api/print-or-hand` | 文本行印刷/手写分类 |
 | `/api/rotate` | 大角度方向分类（返回需旋转角度 0/90/180/270） |
-| `/api/sc` | 场景/证据检出（印章、头像、二维码、条形码等 19 类） |
+| `/api/detect` | 目标检测（印章、头像、二维码、条形码等 19 类） |
 | `/api/seal` | 印章识别（定位印章 + 环形文字识别） |
 
 ### 调用示例

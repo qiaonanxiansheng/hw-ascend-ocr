@@ -30,7 +30,7 @@ from .ocr import AscendOCR, OCRResult
 from .angle_classifier import AngleClassifier
 from .layout_analyzer import LayoutAnalyzer, LayoutRegion
 from .print_or_hand_classifier import PrintOrHandClassifier
-from .scene_detector import SceneDetector, ScDetection
+from .object_detector import ObjectDetector, ObjectDetection
 from .seal_recognizer import SealRecognizer, SealResult
 from .table_recognizer import TableRecognizer, TableStructure, TableCell
 from .text_detector import TextDetector
@@ -43,7 +43,7 @@ from .config import (
     RotateConfig,
     TableConfig,
     PrintOrHandConfig,
-    ScConfig,
+    ObjectDetConfig,
     SealConfig,
     load_config,
 )
@@ -56,8 +56,8 @@ __all__ = [
     "LayoutAnalyzer",
     "LayoutRegion",
     "PrintOrHandClassifier",
-    "SceneDetector",
-    "ScDetection",
+    "ObjectDetector",
+    "ObjectDetection",
     "SealRecognizer",
     "SealResult",
     "TableRecognizer",
@@ -72,7 +72,7 @@ __all__ = [
     "RotateConfig",
     "TableConfig",
     "PrintOrHandConfig",
-    "ScConfig",
+    "ObjectDetConfig",
     "SealConfig",
     "load_config",
 ]

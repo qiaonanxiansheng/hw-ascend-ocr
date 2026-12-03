@@ -1,4 +1,4 @@
-"""场景/证据检出（YOLO det OM 模型，19 类）。
+"""目标检测（YOLO det OM 模型，19 类）。
 
 预处理与 ultralytics 检测推理对齐：letterbox（保持宽高比缩放到
 input_size 内，灰边 114 居中填充）、BGR -> RGB、/255。
@@ -13,32 +13,32 @@ from typing import Callable, List, Optional, Tuple
 import cv2
 import numpy as np
 
-from .config import ScConfig
+from .config import ObjectDetConfig
 from .model import AscendModel
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
-class ScDetection:
-    """单个检出目标。"""
+class ObjectDetection:
+    """单个检测目标。"""
 
     bbox: Tuple[int, int, int, int]  # (x1, y1, x2, y2) 原图坐标
     class_name: str
     score: float
 
 
-class SceneDetector:
-    """Wraps the scene/evidence detection OM model."""
+class ObjectDetector:
+    """Wraps the object detection OM model."""
 
     def __init__(
         self,
         model_path: str,
-        cfg: Optional[ScConfig] = None,
+        cfg: Optional[ObjectDetConfig] = None,
         device_id: int = 0,
         decrypt_callback: Optional[Callable[[str], bytes]] = None,
     ):
-        self.cfg = cfg or ScConfig()
+        self.cfg = cfg or ObjectDetConfig()
         self.model = AscendModel(
             model_path, device_id=device_id, decrypt_callback=decrypt_callback
         )
@@ -78,7 +78,7 @@ class SceneDetector:
         ratio: float,
         pad_w: float,
         pad_h: float,
-    ) -> List[ScDetection]:
+    ) -> List[ObjectDetection]:
         """[1, 4+nc, N] -> 置信度过滤 -> 按类 NMS -> 映射回原图坐标。"""
         if output.ndim == 3:
             output = output[0]
@@ -135,28 +135,28 @@ class SceneDetector:
                 continue
 
             cid = int(class_ids[i])
-            results.append(ScDetection(
+            results.append(ObjectDetection(
                 bbox=(x1_out, y1_out, x2_out, y2_out),
                 class_name=self.cfg.class_names[cid] if cid < len(self.cfg.class_names) else str(cid),
                 score=float(scores[i]),
             ))
         return results
 
-    def detect(self, img: np.ndarray) -> List[ScDetection]:
+    def detect(self, img: np.ndarray) -> List[ObjectDetection]:
         """
-        检测图像中的场景/证据目标。
+        检测图像中的目标。
 
         Args:
             img: BGR 图像。
 
         Returns:
-            ScDetection 列表，按置信度降序。
+            ObjectDetection 列表，按置信度降序。
         """
         src_h, src_w = img.shape[:2]
         tensor, ratio, pad_w, pad_h = self._preprocess(img)
         outputs = self.model.infer([tensor])
         detections = self._postprocess(outputs[0], src_h, src_w, ratio, pad_w, pad_h)
-        logger.info("场景检出: %d 个目标", len(detections))
+        logger.info("目标检测: %d 个目标", len(detections))
         return detections
 
     def release(self) -> None:

@@ -1,6 +1,6 @@
 """印章识别流水线：sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
 
-对应 x86 服务 /ocr/seal（paddleocr.SealRecognition）的 Ascend 实现：
+对应 x86 服务 /api/seal（paddleocr.SealRecognition）的 Ascend 实现：
 - 印章区域由 sc 模型的 zhang-* 类检出（替代原 PP-DocLayout 版面检测）
 - 印章内弯曲文字由 PP-OCRv4_server_seal_det（DB, poly 框）检测
 - 文字识别复用通用 rec 模型（PP-OCRv6 字典兼容）

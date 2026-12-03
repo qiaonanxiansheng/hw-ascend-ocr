@@ -2,8 +2,8 @@
 
 - POST /api/print-or-hand  判断文本框是手写体还是印刷体
 - POST /api/rotate         大角度方向分类（0/90/180/270）
-- POST /ocr/sc             场景/证据检出
-- POST /ocr/seal           印章识别
+- POST /api/sc             场景/证据检出
+- POST /api/seal           印章识别
 
 返回格式与原 x86 服务保持一致：code 为字符串 "000000"，
 probability 为置信度 * 1000 的整数。
@@ -74,7 +74,7 @@ async def cls_rotate(file: UploadFile = File(...)):
     return rotate
 
 
-@router.post("/ocr/sc")
+@router.post("/api/sc")
 async def ocr_sc(
     fileId: str = Form(...),
     file: UploadFile = File(...),
@@ -105,7 +105,7 @@ async def ocr_sc(
     return return_value
 
 
-@router.post("/ocr/seal")
+@router.post("/api/seal")
 async def ocr_seal(file: UploadFile = File(...), debug: bool = Form(False)):
     """印章识别：sc 定位印章 -> seal_det 检测弯曲文字 -> rec 识别。
 

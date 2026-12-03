@@ -67,8 +67,8 @@ docker run -d --restart unless-stopped \
 | `/api/table-ocr` | 表格结构识别（单元格位置、文本、HTML） |
 | `/api/print-or-hand` | 文本行印刷/手写分类 |
 | `/api/rotate` | 大角度方向分类（返回需旋转角度 0/90/180/270） |
-| `/ocr/sc` | 场景/证据检出（印章、头像、二维码、条形码等 19 类） |
-| `/ocr/seal` | 印章识别（定位印章 + 环形文字识别） |
+| `/api/sc` | 场景/证据检出（印章、头像、二维码、条形码等 19 类） |
+| `/api/seal` | 印章识别（定位印章 + 环形文字识别） |
 
 ### 调用示例
 
@@ -95,10 +95,10 @@ curl -X POST -F "file_id=test1" -F "file=@table.png" http://localhost:13502/api/
 }
 ```
 
-`/ocr/seal` 只需 `file`：
+`/api/seal` 只需 `file`：
 
 ```bash
-curl -X POST -F "file=@seal.png" http://localhost:13502/ocr/seal
+curl -X POST -F "file=@seal.png" http://localhost:13502/api/seal
 ```
 
 响应 `data.contents[0]` 为印章列表，每项含 `boundingBox`、`probability` 和 `text`（环形文字及置信度）。

@@ -181,7 +181,7 @@ rotate:
   # 注：rotate 模型为 ultralytics YOLO cls 导出，预处理固定为
   # 短边等比 resize + 中心裁剪 + /255，无 mean/std 归一化（与 ultralytics 对齐）
 
-# ======================== 印刷/手写分类（/yuntu/tools/cls/print_or_hand） ======
+# ======================== 印刷/手写分类（/api/print-or-hand） ==========
 print_or_hand:
   # 模型输入尺寸 (高, 宽)，必须与转换时的 --input_shape 一致
   input_shape: [80, 160]

@@ -1,8 +1,9 @@
-"""其他非标准接口（从 x86 版 yuntu-docimaxocr 迁移，推理走 NPU）。
+"""其他接口（迁移自 x86 版服务，推理走 NPU）。
 
-- POST /yuntu/tools/cls/print_or_hand  判断文本框是手写体还是印刷体
-- POST /yuntu/tools/cls/rotate         大角度方向分类（0/90/180/270）
-- POST /ocr/sc                         场景/证据检出
+- POST /api/print-or-hand  判断文本框是手写体还是印刷体
+- POST /api/rotate         大角度方向分类（0/90/180/270）
+- POST /ocr/sc             场景/证据检出
+- POST /ocr/seal           印章识别
 
 返回格式与原 x86 服务保持一致：code 为字符串 "000000"，
 probability 为置信度 * 1000 的整数。
@@ -29,7 +30,7 @@ router = APIRouter(tags=["other"])
 engine: Optional["AscendOCR"] = None
 
 
-@router.post("/yuntu/tools/cls/print_or_hand")
+@router.post("/api/print-or-hand")
 async def cls_print_or_hand(file: UploadFile = File(...)):
     """判断一个文本框是手写体还是印刷体。"""
     file_id = str(uuid.uuid4())
@@ -53,7 +54,7 @@ async def cls_print_or_hand(file: UploadFile = File(...)):
     return return_value
 
 
-@router.post("/yuntu/tools/cls/rotate")
+@router.post("/api/rotate")
 async def cls_rotate(file: UploadFile = File(...)):
     """大角度方向分类，返回需要旋转的角度（0/90/180/270）。"""
     rotate = 0

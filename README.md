@@ -65,8 +65,8 @@ docker run -d --restart unless-stopped \
 | `/api/ocr` | 全文识别（角度校正 + 检测 + 识别） |
 | `/api/layout-ocr` | 版面分析（区域分类 + 区域内文本，表格区域含 HTML） |
 | `/api/table-ocr` | 表格结构识别（单元格位置、文本、HTML） |
-| `/yuntu/tools/cls/print_or_hand` | 文本行印刷/手写分类 |
-| `/yuntu/tools/cls/rotate` | 大角度方向分类（返回需旋转角度 0/90/180/270） |
+| `/api/print-or-hand` | 文本行印刷/手写分类 |
+| `/api/rotate` | 大角度方向分类（返回需旋转角度 0/90/180/270） |
 | `/ocr/sc` | 场景/证据检出（印章、头像、二维码、条形码等 19 类） |
 | `/ocr/seal` | 印章识别（定位印章 + 环形文字识别） |
 
